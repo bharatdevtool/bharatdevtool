@@ -9,7 +9,9 @@ import ErrorMessage from '@/components/ui/ErrorMessage';
 import CodeEditor from '@/components/ui/CodeEditor';
 import OutputPane from '@/components/ui/OutputPane';
 import { parseLottieJSON, type LottieParseResult } from '@/lib/lottie/parser';
-import { createDotLottie, extractDotLottie, type DotLottieManifest } from '@/lib/lottie/dotLottie';
+import { createDotLottie, extractDotLottie, isDotLottieBuffer, type DotLottieManifest } from '@/lib/lottie/dotLottie';
+import { useFileDrop } from '@/hooks/useFileDrop';
+import DropOverlay from '@/components/ui/DropOverlay';
 import { EMPTY_ANIMATION } from '@/lib/lottie/samples';
 import { useLottieSamples } from '@/hooks/useLottieSamples';
 import { setCrossToolData } from '@/lib/crossToolData';
@@ -17,6 +19,7 @@ import { useCrossToolData } from '@/hooks/useCrossToolData';
 import type { LottieAnimation } from '@/lib/lottie/types';
 import type { AnimationItem } from 'lottie-web';
 import { loadLottie } from '@/lib/lottie/loader';
+import { silentAudioFactory } from '@/lib/lottie/audio';
 import {
   Download,
   Upload,
@@ -145,6 +148,7 @@ export default function LottieConverterClient() {
     try {
       const lottie = await loadLottie();
       const anim = lottie.loadAnimation({
+        audioFactory: silentAudioFactory,
         container: containerRef.current,
         renderer: 'svg',
         loop: true,
@@ -169,11 +173,7 @@ export default function LottieConverterClient() {
     };
   }, [previewAnimation, loadPreview]);
 
-  // Handle .lottie Archive Upload for Mode 2
-  const handleLottieArchiveUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
+  async function extractArchive(file: File) {
     try {
       const buffer = await file.arrayBuffer();
       setArchiveOriginalBytes(buffer.byteLength);
@@ -197,7 +197,27 @@ export default function LottieConverterClient() {
     } finally {
       if (lottieFileInputRef.current) lottieFileInputRef.current.value = '';
     }
+  }
+
+  // Handle .lottie Archive Upload for Mode 2
+  const handleLottieArchiveUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) void extractArchive(file);
   };
+
+  // Drop anywhere: a .lottie opens in Extract mode, a .json in Compress mode
+  const dragging = useFileDrop(async (files) => {
+    const file = files[0];
+    const bytes = new Uint8Array(await file.slice(0, 4).arrayBuffer());
+    if (isDotLottieBuffer(bytes)) {
+      setMode('lottie-to-json');
+      void extractArchive(file);
+      return;
+    }
+    setMode('json-to-lottie');
+    setJsonInput(await file.text());
+    markUserContent();
+  });
 
   // Mode 1: Download .lottie
   const handleDownloadLottie = () => {
@@ -233,6 +253,7 @@ export default function LottieConverterClient() {
 
   return (
     <ToolLayout toolId="lottie-converter">
+      <DropOverlay active={dragging} label="Drop a .json to pack, or a .lottie to unpack" />
       <div className="space-y-6">
         {/* Mode Selector Tabs */}
         <div className="flex items-center justify-between p-1.5 rounded-xl bg-muted border border-border max-w-md mx-auto">
@@ -544,7 +565,7 @@ export default function LottieConverterClient() {
               onClick={() => handleNavigateToTool('lottie-player', '/lottie-player')}
               className="px-3 py-1.5 rounded-lg bg-secondary hover:bg-muted border border-border text-foreground font-medium transition-colors cursor-pointer"
             >
-              Lottie Player & Studio
+              Lottie Player & Editor
             </button>
             <button
               type="button"

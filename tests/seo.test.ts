@@ -27,6 +27,11 @@ describe('SEO registry', () => {
     expect(Object.keys(TOOL_FAQS).filter((id) => !ids.has(id))).toEqual([]);
   });
 
+  it('keeps no FAQs for static HTML tools (their FAQs live in the HTML file; these would only bloat every tool page)', () => {
+    const legacy = new Set(TOOLS.filter((t) => t.legacy).map((t) => t.id));
+    expect(Object.keys(TOOL_FAQS).filter((id) => legacy.has(id))).toEqual([]);
+  });
+
   it('keeps every full page title within 60 characters and brands it once', () => {
     for (const tool of NEXT_TOOLS) {
       const title = `${getToolTitle(tool)} | ${SITE.name}`;
@@ -211,6 +216,112 @@ describe('Landing-page variants (src/config/variants.ts)', () => {
       expect(meta.alternates?.canonical, v.id).toBe(toUrl(v.route));
       expect(meta.openGraph?.description, v.id).toBe(v.description);
       expect(generateVariantJsonLd(v.id).map((s) => s['@type'])).toEqual(['WebApplication', 'BreadcrumbList', 'FAQPage']);
+    }
+  });
+});
+
+// Category hub pages (src/config/hubs.ts): the crawlable pages behind every
+// "All PDF tools →" link, the footer category tiles and the homepage hub links.
+describe('Category hubs (src/config/hubs.ts)', async () => {
+  const { HUBS, CATEGORY_HUB, getHub, hubTools, hubPopular } = await import('@/config/hubs');
+  const { generateHubMetadata, generateHubJsonLd } = await import('@/config/seo');
+  const { VARIANTS } = await import('@/config/variants');
+  const { existsSync } = await import('node:fs');
+  const footerJs = readFileSync(join(PUBLIC_DIR, 'components', 'footer.js'), 'utf8');
+  const home = readFileSync(join(PUBLIC_DIR, 'index.html'), 'utf8');
+
+  it('keeps ids and routes unique and clear of tool and variant routes', () => {
+    expect(new Set(HUBS.map((h) => h.id)).size).toBe(HUBS.length);
+    expect(new Set(HUBS.map((h) => h.route)).size).toBe(HUBS.length);
+    const taken = [...TOOLS.map((t) => t.route), ...VARIANTS.map((v) => v.route)];
+    for (const h of HUBS) {
+      expect(h.route, h.id).toMatch(/^\/[a-z0-9-]+$/);
+      expect(taken, h.id).not.toContain(h.route);
+    }
+  });
+
+  it('gives every hub a title (≤ 60 with the brand), a 140–160 character description and at least three FAQs', () => {
+    for (const h of HUBS) {
+      expect(`${h.title} | ${SITE.name}`.length, h.id).toBeLessThanOrEqual(60);
+      expect(h.description.length, h.id).toBeGreaterThanOrEqual(140);
+      expect(h.description.length, h.id).toBeLessThanOrEqual(160);
+      expect(h.faqs.length, h.id).toBeGreaterThanOrEqual(3);
+    }
+    expect(new Set(HUBS.map((h) => h.title)).size).toBe(HUBS.length);
+  });
+
+  it('gives every category a hub that lists all of its tools', () => {
+    for (const c of TOOL_CATEGORIES) {
+      const hub = getHub(CATEGORY_HUB[c]);
+      expect(hub, c).toBeDefined();
+      const ids = hubTools(hub!).map((t) => t.id);
+      for (const t of TOOLS.filter((x) => x.category === c)) expect(ids, `${c}: ${t.id}`).toContain(t.id);
+    }
+  });
+
+  it('lists only registered tools and links only to pages that exist', () => {
+    for (const h of HUBS) {
+      expect(hubTools(h).length, h.id).toBeGreaterThan(0);
+      if (h.toolIds) expect(hubTools(h).length, h.id).toBe(h.toolIds.length);
+      for (const link of h.extraLinks ?? []) expect(existsSync(join(PUBLIC_DIR, link.route)), link.route).toBe(true);
+      for (const link of hubPopular(h)) expect(sitemapUrls, `${h.id}: ${link.route}`).toContain(toUrl(link.route));
+    }
+  });
+
+  it('lists every hub in the sitemap and on the homepage', () => {
+    for (const h of HUBS) {
+      expect(sitemapUrls, h.id).toContain(toUrl(h.route));
+      expect(home, h.id).toContain(`<a href="${h.route}">`);
+    }
+  });
+
+  it('links the static footer category tiles to the same hubs', () => {
+    const block = footerJs.slice(footerJs.indexOf('const TOOL_CATEGORIES'), footerJs.indexOf('];', footerJs.indexOf('const TOOL_CATEGORIES')));
+    const pairs = [...block.matchAll(/id: '([^']+)', label: '[^']+', hub: '([^']+)'/g)].map((m) => [m[1], m[2]]);
+    expect(pairs.length).toBe(TOOL_CATEGORIES.length);
+    for (const c of TOOL_CATEGORIES) expect(pairs, c).toContainEqual([CATEGORY_SLUGS[c], getHub(CATEGORY_HUB[c])!.route.slice(1)]);
+  });
+
+  it('emits self-canonical metadata and CollectionPage, BreadcrumbList and FAQPage data that match', () => {
+    for (const h of HUBS) {
+      const meta = generateHubMetadata(h.id);
+      expect(meta.alternates?.canonical, h.id).toBe(toUrl(h.route));
+      const types = generateHubJsonLd(h.id).map((s) => s['@type']);
+      expect(types, h.id).toEqual(['CollectionPage', 'BreadcrumbList', 'FAQPage']);
+      const list = (generateHubJsonLd(h.id)[0].mainEntity as { itemListElement: { url: string }[] }).itemListElement;
+      expect(list.map((i) => i.url), h.id).toEqual(hubTools(h).map((t) => toUrl(t.route)));
+    }
+  });
+});
+
+describe('Brand structured data', () => {
+  const home = readFileSync(join(PUBLIC_DIR, 'index.html'), 'utf8');
+  const graph = JSON.parse(home.match(/<script type="application\/ld\+json">\s*(\{[\s\S]*?"@graph"[\s\S]*?\})\s*<\/script>/)![1])['@graph'];
+  const org = graph.find((n: { '@type': string }) => n['@type'] === 'Organization');
+  const site = graph.find((n: { '@type': string }) => n['@type'] === 'WebSite');
+
+  it('names the brand the same way in site.ts and the homepage Organization and WebSite', () => {
+    expect(org.name).toBe(SITE.name);
+    expect(site.name).toBe(SITE.name);
+    expect(org.alternateName).toEqual(SITE.alternateNames);
+    expect(site.alternateName).toEqual(SITE.alternateNames);
+    expect(org.sameAs).toEqual(SITE.sameAs);
+  });
+
+  it('links each tool page to the same Organization by @id', () => {
+    const app = generateToolJsonLd(TOOLS.find((t) => !t.legacy)!.id)[0] as { creator: { '@id': string } };
+    expect(app.creator['@id']).toBe(org['@id']);
+  });
+});
+
+describe('Category hub routes', () => {
+  it('has a page file for every hub (src/app/<slug>/page.tsx)', async () => {
+    const { HUBS } = await import('@/config/hubs');
+    const { existsSync } = await import('node:fs');
+    for (const h of HUBS) {
+      const file = join(process.cwd(), 'src', 'app', h.route.slice(1), 'page.tsx');
+      expect(existsSync(file), file).toBe(true);
+      expect(readFileSync(file, 'utf8'), h.id).toContain(`generateHubMetadata('${h.id}')`);
     }
   });
 });

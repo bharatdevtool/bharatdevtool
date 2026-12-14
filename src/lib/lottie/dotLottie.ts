@@ -54,6 +54,12 @@ function getMimeType(filename: string): string {
       return 'audio/aac';
     case 'm4a':
       return 'audio/mp4';
+    case 'avif':
+      return 'image/avif';
+    case 'opus':
+      return 'audio/ogg';
+    case 'weba':
+      return 'audio/webm';
     default:
       return 'application/octet-stream';
   }
@@ -303,8 +309,76 @@ export function extractDotLottie(
   };
 }
 
+const EXT_BY_MIME: Record<string, string> = {
+  'image/png': 'png',
+  'image/jpeg': 'jpg',
+  'image/jpg': 'jpg',
+  'image/webp': 'webp',
+  'image/gif': 'gif',
+  'image/avif': 'avif',
+  'image/svg+xml': 'svg',
+  'audio/mpeg': 'mp3',
+  'audio/mp3': 'mp3',
+  'audio/aac': 'aac',
+  'audio/mp4': 'm4a',
+  'audio/x-m4a': 'm4a',
+  'audio/wav': 'wav',
+  'audio/x-wav': 'wav',
+  'audio/wave': 'wav',
+  'audio/ogg': 'ogg',
+  'audio/webm': 'weba',
+};
+
+function base64ToBytes(b64: string): Uint8Array {
+  const bin = atob(b64.replace(/\s/g, ''));
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+/**
+ * Moves images and sound embedded as base64 data URIs out of the JSON into
+ * `images/` and `audio/` files (the dotLottie layout lottie-android, lottie-ios and
+ * dotLottie players read). Base64 is a third larger than the file it holds, so this
+ * makes the archive smaller. Returns the rewritten animation and the files.
+ */
+export function packEmbeddedAssets(animation: LottieAnimation): {
+  animation: LottieAnimation;
+  files: Record<string, Uint8Array>;
+} {
+  const files: Record<string, Uint8Array> = {};
+  if (!Array.isArray(animation.assets)) return { animation, files };
+  const clone: LottieAnimation = JSON.parse(JSON.stringify(animation));
+  const used = new Set<string>();
+  for (const asset of clone.assets ?? []) {
+    const m = typeof asset.p === 'string' ? /^data:([^;,]+);base64,(.*)$/s.exec(asset.p) : null;
+    if (!m) continue;
+    const mime = m[1].toLowerCase();
+    const ext = EXT_BY_MIME[mime];
+    const folder = mime.startsWith('image/') ? 'images' : mime.startsWith('audio/') ? 'audio' : null;
+    if (!ext || !folder) continue;
+    let bytes: Uint8Array;
+    try {
+      bytes = base64ToBytes(m[2]);
+    } catch {
+      continue; // malformed base64: keep it inline
+    }
+    const stem = (asset.id || 'asset').replace(/[^A-Za-z0-9_-]/g, '_') || 'asset';
+    let name = `${stem}.${ext}`;
+    for (let n = 1; used.has(`${folder}/${name}`); n++) name = `${stem}_${n}.${ext}`;
+    used.add(`${folder}/${name}`);
+    files[`${folder}/${name}`] = bytes;
+    asset.u = `/${folder}/`;
+    asset.p = name;
+    asset.e = 0;
+  }
+  return { animation: clone, files };
+}
+
 /**
  * Packages a standard Lottie animation into a standard .lottie ZIP archive.
+ * Embedded images and sound are stored as files (see packEmbeddedAssets) unless
+ * `packAssets` is false.
  */
 export function createDotLottie(
   animation: LottieAnimation,
@@ -315,10 +389,12 @@ export function createDotLottie(
     speed?: number;
     loop?: boolean;
     generator?: string;
+    packAssets?: boolean;
   }
 ): Uint8Array {
-  const animId = options?.id || 'animation_1';
-  const animJson = JSON.stringify(animation);
+  const animId = (options?.id || 'animation_1').replace(/[^A-Za-z0-9_-]/g, '_') || 'animation_1';
+  const packed = options?.packAssets === false ? { animation, files: {} } : packEmbeddedAssets(animation);
+  const animJson = JSON.stringify(packed.animation);
 
   const manifest: DotLottieManifest = {
     generator: options?.generator || 'Bharat Dev Tools (bharatdevtool.com)',
@@ -334,10 +410,12 @@ export function createDotLottie(
     ],
   };
 
-  const zipFiles: Record<string, Uint8Array> = {
+  const zipFiles: Record<string, Uint8Array | [Uint8Array, { level: 0 }]> = {
     'manifest.json': strToU8(JSON.stringify(manifest, null, 2)),
     [`animations/${animId}.json`]: strToU8(animJson),
   };
+  // Images and sound are already compressed: store them, don't deflate them again
+  for (const [path, bytes] of Object.entries(packed.files)) zipFiles[path] = [bytes, { level: 0 }];
 
   return zipSync(zipFiles, { level: 9 });
 }

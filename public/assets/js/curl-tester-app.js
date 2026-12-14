@@ -1924,12 +1924,6 @@ function buildCurlFromBuilder(isSingleLine) {
 }
 
 // Copy as cURL (from Postman-like interface)
-function copyAsCurl() {
-  const curl = buildCurlFromBuilder(false);
-  copyToClipboard(curl);
-  showSuccess('cURL command copied to clipboard');
-  trackCurlEvent('copy_curl');
-}
 
 // Handle copy variants for the Copy dropdown
 function handleCopyOption(type) {
@@ -1987,19 +1981,6 @@ function handleCopyOption(type) {
 }
 
 // Reset request (clear Postman-like interface)
-function resetBuilder() {
-  document.getElementById('request-method').value = 'GET';
-  document.getElementById('request-url').value = '';
-  document.getElementById('request-body').value = '';
-  document.getElementById('headers-container').innerHTML = '';
-  document.getElementById('params-container').innerHTML = '';
-  document.getElementById('form-body-container').innerHTML = '';
-  document.getElementById('postman-interface').classList.add('hidden');
-  document.getElementById('response-viewer').classList.add('hidden');
-  currentRequest = { method: 'GET', url: '', queryParams: {}, headers: {}, body: null, bodyType: 'raw' };
-  updateHeadersCount();
-  trackCurlEvent('reset_builder');
-}
 
 // Environment variables
 function addEnvVarRow(key = '', value = '') {
@@ -2669,27 +2650,6 @@ function maskSensitiveHeaders(headers) {
 }
 
 // Enhanced Performance Metrics
-function calculatePerformanceMetrics(response, startTime, endTime) {
-  const duration = endTime - startTime;
-  const bodySize = new Blob([response.bodyText || '']).size;
-  
-  let headerSize = 0;
-  Object.entries(response.headers || {}).forEach(([key, value]) => {
-    headerSize += new Blob([`${key}: ${value}\r\n`]).size;
-  });
-  
-  const totalSize = bodySize + headerSize;
-  
-  const ttfb = response.ttfb || duration * 0.3;
-  
-  return {
-    duration: Math.round(duration),
-    ttfb: Math.round(ttfb),
-    bodySize,
-    headerSize,
-    totalSize
-  };
-}
 
 // ── Request History ──────────────────────────────────────────────
 // Pure logic (entries, secrets, share links, cURL text) is in assets/js/api/history.js.
@@ -2910,10 +2870,6 @@ function clearRequestHistory() {
 }
 
 // Create expandable JSON tree (simplified version)
-function createExpandableJSON(obj) {
-  const jsonString = JSON.stringify(obj, null, 2);
-  return highlightJSON(jsonString);
-}
 
 // Search in Response
 function searchInResponse() {

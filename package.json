@@ -1,10 +1,12 @@
 {
   "name": "bharatdevtool",
-  "version": "4.0.0",
+  "version": "4.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "dev": "pnpm -s css:static && next dev",
+    "build": "pnpm -s css:static && next build",
+    "css:static": "node scripts/build-static-css.mjs",
+    "css:static:watch": "node scripts/build-static-css.mjs --watch",
     "gen:kb": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/kb-pages.mjs",
     "gen:qr": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/qr-pages.mjs",
     "gen:json": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/json-code-pages.mjs",
@@ -20,7 +22,6 @@
   "dependencies": {
     "@cantoo/fontkit": "2.0.12",
     "@cantoo/pdf-lib": "2.11.1",
-    "@types/qrcode": "^1.5.6",
     "fflate": "^0.8.3",
     "framer-motion": "^14.13.0",
     "jsqr": "^1.4.0",
@@ -37,14 +38,15 @@
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.3",
-    "@tailwindcss/turbopack": "^4",
     "@types/node": "^20",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "postcss": "^8.5.32",
     "tailwindcss": "^4",
+    "tailwindcss3": "npm:tailwindcss@3.4.17",
     "typescript": "^5",
     "vitest": "^5.0.5"
   },

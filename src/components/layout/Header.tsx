@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
-import { Search, Sun, Moon, Sparkles, ShieldCheck } from 'lucide-react';
+import { Search, Sun, Moon, ShieldCheck } from 'lucide-react';
 import { SITE } from '@/config/site';
 import { useTheme } from '@/hooks/useTheme';
 import { analytics } from '@/lib/analytics';
@@ -123,7 +123,7 @@ export default function Header() {
       </header>
 
       {/* Global Command Palette */}
-      <CommandPalette isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} />
+      {isSearchOpen && <CommandPalette isOpen onClose={() => setIsSearchOpen(false)} />}
     </>
   );
 }

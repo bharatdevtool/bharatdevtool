@@ -17,6 +17,8 @@ import { useCrossToolData } from '@/hooks/useCrossToolData';
 import { extractLottieFromFile, uint8ArrayToBase64 } from '@/lib/lottie/dotLottie';
 import { diagnoseLottie } from '@/lib/lottie/fixer';
 import { looksLikeZip } from '@/lib/lottie/zipInspect';
+import { useFileDrop } from '@/hooks/useFileDrop';
+import DropOverlay from '@/components/ui/DropOverlay';
 import type { ValidationIssue } from '@/lib/lottie/types';
 import {
   CheckCircle2,
@@ -142,9 +144,7 @@ export default function LottieValidatorClient() {
     return validationResult.issues.filter((i) => i.severity === filter);
   }, [filter, validationResult.issues]);
 
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  async function loadFile(file: File) {
 
     // .lottie archives: check the zip container itself, which the JSON checks below can't see
     let androidBlocker: AndroidBlocker | null = null;
@@ -180,7 +180,14 @@ export default function LottieValidatorClient() {
       warnings: result.issues.filter((i) => i.severity === 'warning').length,
       android_blocker: androidBlocker ? 1 : 0,
     });
+  }
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) void loadFile(file);
   };
+
+  const dragging = useFileDrop((files) => void loadFile(files[0]));
 
   const handleOpenFixer = () => {
     if (!androidBlocker) return;
@@ -192,6 +199,7 @@ export default function LottieValidatorClient() {
 
   return (
     <ToolLayout toolId="lottie-validator">
+      <DropOverlay active={dragging} label="Drop a .json or .lottie animation to validate" />
       <div className="space-y-6">
         {/* Top Control Bar */}
         <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 p-3.5 rounded-xl bg-card border border-border">

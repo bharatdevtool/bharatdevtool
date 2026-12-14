@@ -9,7 +9,7 @@ import { parseJSONPrecise } from "./json-raw.js";
 import { collapseRanges } from "./json-tools.js";
 import {
   pickJsonFile, readInputFile, readDroppedFile, saveToOpenedFile, getOpenedFile,
-  forgetOpenedFile, onOpenedFileChange, canSaveInPlace, downloadText,
+  forgetOpenedFile, onOpenedFileChange, canSaveInPlace,
 } from "./json-file.js";
 
 let inputEditor;
@@ -1097,21 +1097,6 @@ function unescapeHandler() {
   }
 }
 
-function copyHandler() {
-  navigator.clipboard.writeText(outputEditor.getValue() || inputEditor.getValue());
-}
-
-function clearHandler() {
-  inputEditor.setValue("");
-  forgetOpenedFile();
-  outputEditor.setValue("");
-  updateValidity();
-  updateOutputStatus();
-  updateOutputValidity();
-  updateOutputFileSizeIndicator();
-  updatePlaceholder();
-}
-
 function handleUpload(event) {
   const file = event.target.files[0];
   event.target.value = ""; // so choosing the same file again still fires "change"
@@ -1180,10 +1165,6 @@ async function saveHandler() {
 function trackFileSave(result) {
   // Fixed labels only: never the file name or contents.
   try { window.Analytics?.trackFormatterFeature?.("file", "save", { result }); } catch { /* optional */ }
-}
-
-function handleDownload() {
-  downloadText(currentJsonText(), getOpenedFile()?.name || "data.json");
 }
 
 function downloadWithTransform(kind) {

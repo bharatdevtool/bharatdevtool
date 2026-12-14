@@ -18,6 +18,12 @@ import { extractLottieFromFile, createDotLottie } from '@/lib/lottie/dotLottie';
 import type { LottieAnimation, LottieOptimizationOptions } from '@/lib/lottie/types';
 import type { AnimationItem } from 'lottie-web';
 import { loadLottie } from '@/lib/lottie/loader';
+import { silentAudioFactory } from '@/lib/lottie/audio';
+import { useFileDrop } from '@/hooks/useFileDrop';
+import DropOverlay from '@/components/ui/DropOverlay';
+import ImageCompressionPanel from '@/components/lottie/ImageCompressionPanel';
+import { encodeAvif } from '@/lib/image/avif';
+import { useLottieImageCompression, type ImageCompressionSettings } from '@/hooks/useLottieImageCompression';
 import {
   Download,
   Upload,
@@ -30,6 +36,7 @@ import {
   AlertTriangle,
   Info,
   ShieldCheck,
+  Image as ImageIcon,
 } from 'lucide-react';
 
 function formatBytes(bytes: number): string {
@@ -61,6 +68,9 @@ function optimizeOrPassthrough(
   }
 }
 
+// Stable object: the AVIF encoder (a worker) loads only when AVIF is picked
+const AVIF_ENCODERS = { 'image/avif': encodeAvif };
+
 export default function LottieOptimizerClient() {
   const router = useRouter();
   const [animationData, setAnimationData] = useState<LottieAnimation>(EMPTY_ANIMATION);
@@ -91,8 +101,19 @@ export default function LottieOptimizerClient() {
   const [removeNames, setRemoveNames] = useState<boolean>(false);
   const [removeMarkers, setRemoveMarkers] = useState<boolean>(false);
   const [removeHidden, setRemoveHidden] = useState<boolean>(false);
-  const [removeMetadata, setRemoveMetadata] = useState<boolean>(false);
+  const [removeMetadata] = useState<boolean>(false);
   const [minifyWhitespace, setMinifyWhitespace] = useState<boolean>(true);
+
+  // Image compression (opt-in; runs before the JSON transforms)
+  const [imageSettings, setImageSettings] = useState<ImageCompressionSettings>({
+    enabled: false,
+    format: 'auto',
+    preset: 'excellent',
+    customQuality: 0.75,
+    shrinkOversized: true,
+  });
+  const imageState = useLottieImageCompression(animationData, imageSettings, AVIF_ENCODERS);
+  const imagesApplied = imageSettings.enabled && imageState.animation !== null;
 
   // Playback state
   const [isPlaying, setIsPlaying] = useState<boolean>(true);
@@ -104,19 +125,26 @@ export default function LottieOptimizerClient() {
   const optimizedAnimRef = useRef<AnimationItem | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Calculate optimization result
-  const optimizationResult = useMemo(
-    () =>
-      optimizeOrPassthrough(animationData, rawJson, {
-        roundPrecision: precision === 'off' ? false : precision,
-        removeEditorNames: removeNames,
-        removeMarkers,
-        removeHiddenLayers: removeHidden,
-        removeMetadata,
-        minifyWhitespace,
-      }),
-    [animationData, precision, removeNames, removeMarkers, removeHidden, removeMetadata, minifyWhitespace, rawJson]
-  );
+  // Calculate optimization result. Sizes are always measured against the original file.
+  const optimizationResult = useMemo(() => {
+    const input = imagesApplied && imageState.animation ? imageState.animation : animationData;
+    const result = optimizeOrPassthrough(input, rawJson, {
+      roundPrecision: precision === 'off' ? false : precision,
+      removeEditorNames: removeNames,
+      removeMarkers,
+      removeHiddenLayers: removeHidden,
+      removeMetadata,
+      minifyWhitespace,
+    });
+    if (input === animationData) return result;
+    const originalSize = new TextEncoder().encode(JSON.stringify(animationData)).length;
+    return {
+      ...result,
+      originalSize,
+      savedBytes: Math.max(0, originalSize - result.optimizedSize),
+      savingsPercentage: originalSize > 0 ? Math.round(((originalSize - result.optimizedSize) / originalSize) * 1000) / 10 : 0,
+    };
+  }, [animationData, imagesApplied, imageState.animation, precision, removeNames, removeMarkers, removeHidden, removeMetadata, minifyWhitespace, rawJson]);
 
   // JSON Diff is a static page: it reads the hand-off from localStorage (see src/lib/staticHandoff.ts).
   const handleCompareInJsonDiff = () => {
@@ -127,7 +155,7 @@ export default function LottieOptimizerClient() {
     if (!ok) setError('This animation is too large to open in JSON Diff. Download both files and compare them there.');
   };
 
-  // The same comparison for the .lottie download (zipped; embedded images packed as files).
+  // The same comparison for the .lottie download (zipped; embedded images and sound stored as files).
   const dotLottieSizes = useMemo(() => {
     try {
       const original = createDotLottie(animationData, { name: 'original', id: 'original' }).byteLength;
@@ -155,6 +183,7 @@ export default function LottieOptimizerClient() {
 
         // Original Player
         originalAnimRef.current = lottie.loadAnimation({
+          audioFactory: silentAudioFactory,
           container: originalContainerRef.current,
           renderer: 'svg',
           loop: true,
@@ -165,6 +194,7 @@ export default function LottieOptimizerClient() {
 
         // Optimized Player
         optimizedAnimRef.current = lottie.loadAnimation({
+          audioFactory: silentAudioFactory,
           container: optimizedContainerRef.current,
           renderer: 'svg',
           loop: true,
@@ -218,10 +248,7 @@ export default function LottieOptimizerClient() {
     setIsPlaying(true);
   };
 
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
+  async function loadFile(file: File) {
     const res = await extractLottieFromFile(file);
     if (!res.success || !res.animation) {
       setError(res.error || 'Failed to parse animation file.');
@@ -234,9 +261,29 @@ export default function LottieOptimizerClient() {
     setError(null);
     if (fileInputRef.current) fileInputRef.current.value = '';
     analytics.track(ANALYTICS_EVENTS.LOAD_LOTTIE, { tool: 'optimizer', format: file.name.toLowerCase().endsWith('.lottie') ? 'lottie' : 'json' });
+  }
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) void loadFile(file);
   };
 
+  const dragging = useFileDrop((files) => void loadFile(files[0]));
+
   const handleSampleSelect = (id: string) => selectSample(id);
+
+  // Fixed labels and counts only
+  const trackImages = () => {
+    if (!imagesApplied || !imageState.totals) return;
+    const { before, after, changed } = imageState.totals;
+    analytics.track(ANALYTICS_EVENTS.COMPRESS_LOTTIE_IMAGES, {
+      image_format: imageSettings.format,
+      quality: imageSettings.preset,
+      shrink: imageSettings.shrinkOversized ? 'yes' : 'no',
+      images: changed,
+      savings_percent: before > 0 ? Math.round(((before - after) / before) * 100) : 0,
+    });
+  };
 
   const handleDownload = () => {
     const blob = new Blob([optimizationResult.optimizedJson], { type: 'application/json' });
@@ -252,6 +299,7 @@ export default function LottieOptimizerClient() {
       format: 'json',
       savings_percent: optimizationResult.savingsPercentage,
     });
+    trackImages();
   };
 
   const handleDownloadDotLottie = () => {
@@ -272,10 +320,12 @@ export default function LottieOptimizerClient() {
       format: 'lottie',
       savings_percent: optimizationResult.savingsPercentage,
     });
+    trackImages();
   };
 
   return (
     <ToolLayout toolId="lottie-optimizer">
+      <DropOverlay active={dragging} label="Drop a .json or .lottie animation to optimize" />
       <div className="space-y-6">
         {/* Top Control Bar */}
         <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 p-3.5 rounded-xl bg-card border border-border">
@@ -359,10 +409,22 @@ export default function LottieOptimizerClient() {
               )}
             </div>
             <p className="text-xs text-muted-foreground">
-              {optimizationResult.savedBytes > 0
+              {optimizationResult.savedBytes > 0 && imagesApplied
+                ? `Saved ${formatBytes(optimizationResult.savedBytes)} (${optimizationResult.savingsPercentage}% smaller): images re-saved at the quality you picked, plus the JSON settings below. Compare both players before downloading.`
+                : optimizationResult.savedBytes > 0
                 ? `Saved ${formatBytes(optimizationResult.savedBytes)} of JSON (${optimizationResult.savingsPercentage}% smaller) using conservative, non-destructive transforms.`
                 : 'Already compact with these settings. Try lower precision or removing names and metadata.'}
             </p>
+            {imageState.imageCount > 0 && !imageSettings.enabled && (
+              <button
+                type="button"
+                onClick={() => setImageSettings((prev) => ({ ...prev, enabled: true }))}
+                className="mt-1 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/10 border border-primary/30 text-primary text-xs font-semibold hover:bg-primary/15 transition-colors"
+              >
+                <ImageIcon className="w-3.5 h-3.5" />
+                This file has {imageState.imageCount} embedded {imageState.imageCount === 1 ? 'image' : 'images'}: compress {imageState.imageCount === 1 ? 'it' : 'them'} to WebP or JPG
+              </button>
+            )}
           </div>
 
           <div className="flex items-center gap-2">
@@ -381,6 +443,13 @@ export default function LottieOptimizerClient() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Options Panel (4 Cols) */}
           <div className="lg:col-span-4 space-y-4">
+            <ImageCompressionPanel
+              settings={imageSettings}
+              onChange={setImageSettings}
+              state={imageState}
+              avifAvailable
+            />
+
             <div className="p-5 rounded-xl bg-card border border-border space-y-4 text-xs">
               <div className="flex items-center justify-between pb-3 border-b border-border">
                 <span className="font-semibold text-sm text-foreground flex items-center gap-1.5">
@@ -576,6 +645,40 @@ export default function LottieOptimizerClient() {
               <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
                 <Info className="w-3.5 h-3.5 text-blue-500 shrink-0" />
                 <span>Web SVG preview. Mobile runtimes (Android/iOS) should be tested on-device.</span>
+              </div>
+            </div>
+
+            {/* Download again after comparing, without scrolling back up */}
+            <div className="p-4 rounded-xl bg-card border border-emerald-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+              <div className="space-y-0.5">
+                <span className="font-semibold text-sm text-foreground block">Happy with the result?</span>
+                <span className="text-muted-foreground block">
+                  {formatBytes(optimizationResult.originalSize)} →{' '}
+                  <span className="text-emerald-500 font-semibold">{formatBytes(optimizationResult.optimizedSize)}</span> as JSON
+                  {dotLottieSizes && (
+                    <>
+                      {' · '}
+                      <span className="text-emerald-500 font-semibold">{formatBytes(dotLottieSizes.optimized)}</span> as .lottie
+                    </>
+                  )}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleDownload}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-colors shadow-2xs"
+                >
+                  <Download className="w-3.5 h-3.5" /> Download .json
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDownloadDotLottie}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold transition-colors shadow-2xs"
+                  title="Download compressed dotLottie (.lottie) archive"
+                >
+                  <Download className="w-3.5 h-3.5" /> Download .lottie
+                </button>
               </div>
             </div>
           </div>

@@ -4,6 +4,8 @@ import React, { useMemo, useRef, useState } from 'react';
 import { Download, FilePlus, ShieldCheck, Trash2 } from 'lucide-react';
 import ToolLayout from '@/components/layout/ToolLayout';
 import ErrorMessage from '@/components/ui/ErrorMessage';
+import DropOverlay from '@/components/ui/DropOverlay';
+import { useFileDrop } from '@/hooks/useFileDrop';
 import { loadImageCanvas } from '@/lib/image/perspective';
 import { DEFAULT_LOOK, renderScanned, type ScanColour, type ScanLook } from '@/lib/scan/lookScanned';
 import { scansToPdf, SCAN_DPI } from '@/lib/scan/pdf';
@@ -146,6 +148,8 @@ export default function LookScannedClient() {
     }
   };
 
+  const pageDragging = useFileDrop((files) => void open(files), !busy);
+
   const chip = (on: boolean) => `rounded-full border px-2.5 py-1 ${on ? 'border-primary bg-primary text-primary-foreground' : 'border-border hover:border-primary'}`;
 
   return (
@@ -161,6 +165,7 @@ export default function LookScannedClient() {
           e.target.value = '';
         }}
       />
+      <DropOverlay active={pageDragging} label="Drop a PDF or photos to make them look scanned" />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
         <div className="min-w-0 rounded-xl border border-border bg-card p-4">
           {source ? (

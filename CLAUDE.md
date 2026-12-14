@@ -48,6 +48,8 @@ Rules:
 - `public/sitemap.xml` is a hand-maintained static file shared by both stacks. Tests fail if a tool or HTML page is missing.
 - `/` (`public/index.html`) is the tool directory (the old `tools.html`; `/tools` and `/tools.html` 301 to it). The JSON Formatter lives only at `/jsonformatter/`.
 - Sentry: both stacks use the same Sentry Loader Script; Next.js code reports via `src/lib/monitoring/errorReporting.ts`.
+- Static pages get Tailwind from `/assets/css/tailwind.css`, built by `pnpm css:static` (Tailwind 3.4.17 as `tailwindcss3`, scanning `public/`) before `pnpm dev` and `pnpm build`. It is generated and not committed. While editing static pages, run `pnpm css:static:watch` so new classes show up. Never add the Tailwind CDN script back.
+- Category pages (`/pdf-tools`, `/lottie-tools`, …) come from `src/config/hubs.ts`, one `src/app/<slug>/page.tsx` each. Category links (breadcrumbs, "All … →", footer tiles) go to them, never to `/#cat=` (Google ignores `#`). A new category needs a hub, a footer.js `hub:` and a homepage `.hub-links` entry (tested).
 
 ---
 
@@ -65,7 +67,7 @@ Rules:
    - Route paths, labels, categories, descriptions, and search keywords are defined here and only here.
    - Breadcrumbs, related tools, search indexing, and SEO meta tags consume this central registry.
 2. **Pure Logic in `src/lib/`**:
-   - All business logic (formatting, parsing, diffing, encoding, regex evaluation) lives in pure functions under `src/lib/`.
+   - All business logic of Next.js tools (PDF, Lottie, image, scan, QuickDrop) lives in pure functions under `src/lib/`. Static HTML tools keep theirs in `public/assets/js/`.
    - Pure functions must have **zero UI dependencies** (no React hooks, no DOM manipulation).
 3. **Reusable UI Components in `src/components/ui/`**:
    - Reuse standard primitives: `CodeEditor`, `OutputPane`, `CommandPalette`, `CopyButton`, `SegmentedTabs`, `ErrorMessage`, `ToolIcon`.
@@ -98,7 +100,7 @@ d:\Projects\bharatdevtool\
 │   ├── app/            # Next.js App Router (one folder per Next.js tool, at the root: app/<slug>/)
 │   ├── components/     # UI components (ui/ and layout/)
 │   ├── config/         # Single source of truth (tools.ts, site.ts, seo.ts)
-│   └── lib/            # Pure utility functions (json, curl, regex, utils)
+│   └── lib/            # Pure logic for Next.js tools (pdf, lottie, image, scan, quickdrop…)
 ├── CLAUDE.md           # Instructions for AI agents and developers
 ├── next.config.ts      # Next.js configuration
 ├── package.json        # Dependencies and scripts

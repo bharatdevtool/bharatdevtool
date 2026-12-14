@@ -103,22 +103,24 @@ export function parseLottieJSON(jsonString: string): LottieParseResult {
 }
 
 /**
- * Sanitizes external image asset references in a Lottie animation to guarantee
- * 100% offline privacy by preventing the SVG renderer from initiating unwanted
- * remote network or tracking requests. Replaces non-data-URI references with a
- * transparent 1x1 data GIF.
+ * Keeps the preview 100% offline: an asset that points at a file or URL
+ * (`images/img_0.png`, `https://…`) would make the renderer fetch it, so it is
+ * swapped for a transparent 1x1 GIF. Embedded images and sound (`data:image/…`,
+ * `data:audio/…`) are already inside the file and are kept, marked embedded
+ * (`e: 1`) so lottie-web does not prefix them with a folder path.
  */
 export function sanitizeAnimationForPrivacy(animation: LottieAnimation): LottieAnimation {
   if (!Array.isArray(animation.assets)) return animation;
   const clone: LottieAnimation = JSON.parse(JSON.stringify(animation));
   if (Array.isArray(clone.assets)) {
     clone.assets.forEach((asset) => {
-      if (asset && asset.p && !asset.p.startsWith('data:image/')) {
-        asset.u = '';
+      if (!asset || !asset.p) return;
+      if (!/^data:(image|audio)\//i.test(asset.p)) {
         asset.p = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
       }
+      asset.u = '';
+      asset.e = 1;
     });
   }
   return clone;
 }
-

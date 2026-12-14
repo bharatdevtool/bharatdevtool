@@ -6,7 +6,7 @@ export const SITE = {
   name: 'Bharat Dev Tools',
   tagline: 'Free Developer Tools. No Sign Up. Privacy First.',
   url: 'https://bharatdevtool.com',
-  version: '4.0',
+  version: '4.1',
 
   // Branding
   logoUrl: 'https://ik.imagekit.io/bdt/bdt_logo_v3_400.png',
@@ -18,8 +18,15 @@ export const SITE = {
   // Sentry Loader Script — same project key as the static HTML pages
   sentryLoaderUrl: 'https://js-de.sentry-cdn.com/377fa2c5032178b56ab058bb0a0fffbb.min.js',
 
+  // Other ways people write the brand. Google uses these (WebSite/Organization
+  // alternateName) to match searches like "bharatdevtool qr" to this site.
+  alternateNames: ['BharatDevTool', 'Bharat Dev Tool', 'bharatdevtool.com'],
+
   // Social / links
   feedbackFormUrl: 'https://forms.gle/TA7WEhzzQ6csQFGZ7',
+  // The brand's own profiles on other sites (Organization sameAs). Add each new
+  // profile here AND in the Organization JSON-LD of public/index.html (tested).
+  sameAs: ['https://github.com/bharatdevtool'],
 
   // Analytics and error tracking: disable on these hostnames
   analyticsDisabledHosts: ['localhost', '127.0.0.1'],
@@ -70,6 +77,8 @@ export const ANALYTICS_EVENTS = {
   CONVERT_LOTTIE: 'convert_lottie',
   DIAGNOSE_LOTTIE: 'diagnose_lottie',
   FIX_LOTTIE: 'fix_lottie',
+  ADD_LOTTIE_AUDIO: 'add_lottie_audio',
+  COMPRESS_LOTTIE_IMAGES: 'compress_lottie_images',
   // ID card print (props: card count and layout only — never images or card details)
   ID_CARD_PRINT: 'id_card_print',
   // QuickDrop (props: file count and 'nearby' | 'pin' only — never names or contents)

@@ -34,25 +34,6 @@
   <link rel="stylesheet" href="components/header.css">
   
   <!-- TailwindCSS CDN (required for header component) -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            primary: {
-              50: '#eff6ff',
-              100: '#dbeafe',
-              500: '#3b82f6',
-              600: '#2563eb',
-              700: '#1d4ed8',
-            }
-          }
-        }
-      }
-    }
-  </script>
   <!-- Analytics Script: Defer loading -->
   <script src="assets/js/analytics.js" defer></script>
   <!-- Theme Management (load early to prevent flash) -->
@@ -124,6 +105,7 @@
     .feedback-note { font-size: 14px; }
     .feedback h1 { font-size: 1.6rem; font-weight: 700; }
   </style>
+  <link rel="stylesheet" href="/assets/css/tailwind.css">
 </head>
 <body>
   <!-- Header Component Script (load after body exists) -->

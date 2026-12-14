@@ -21,17 +21,17 @@ export default function CommandPalette({ isOpen, onClose }: CommandPaletteProps)
 
   const filteredTools: Tool[] = searchTools(TOOLS, query);
 
+  // The header mounts the palette only while it is open, so query and selection start fresh each time.
   useEffect(() => {
-    if (isOpen) {
-      setTimeout(() => inputRef.current?.focus(), 50);
-      setQuery('');
-      setSelectedIndex(0);
-    }
+    if (!isOpen) return;
+    const t = setTimeout(() => inputRef.current?.focus(), 50);
+    return () => clearTimeout(t);
   }, [isOpen]);
 
-  useEffect(() => {
+  const changeQuery = (q: string) => {
+    setQuery(q);
     setSelectedIndex(0);
-  }, [query]);
+  };
 
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
@@ -81,13 +81,13 @@ export default function CommandPalette({ isOpen, onClose }: CommandPaletteProps)
             ref={inputRef}
             type="text"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => changeQuery(e.target.value)}
             placeholder={`Search all ${TOOLS.length} developer tools (e.g. json, qr, base64, curl)...`}
             className="w-full bg-transparent text-foreground placeholder:text-muted-foreground text-sm focus:outline-none"
           />
           {query ? (
             <button
-              onClick={() => setQuery('')}
+              onClick={() => changeQuery('')}
               className="p-1 rounded-md text-muted-foreground hover:text-foreground"
               aria-label="Clear query"
             >

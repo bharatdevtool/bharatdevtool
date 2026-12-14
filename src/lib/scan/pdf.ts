@@ -1,6 +1,6 @@
 // pdf.ts — put scanned pages (JPEG bytes) into a PDF: one page per scan, on A4 or at the scan's own size.
 
-import { PDFDocument } from '@cantoo/pdf-lib';
+// pdf-lib (~230 KB gz) loads only when a PDF is saved, not with the page.
 
 export interface ScanImage {
   bytes: Uint8Array;
@@ -30,6 +30,7 @@ export function scanPageLayout(width: number, height: number, size: ScanPageSize
 
 export async function scansToPdf(pages: ScanImage[], size: ScanPageSize): Promise<Uint8Array> {
   if (!pages.length) throw new Error('No pages to save.');
+  const { PDFDocument } = await import('@cantoo/pdf-lib');
   const doc = await PDFDocument.create();
   for (const p of pages) {
     const img = await doc.embedJpg(p.bytes);

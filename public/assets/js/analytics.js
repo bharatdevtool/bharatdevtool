@@ -421,22 +421,6 @@ function trackPageView(pagePath, pageTitle) {
 }
 
 /**
- * Set user properties in Google Analytics
- * @param {object} properties - User properties to set
- */
-function setUserProperties(properties) {
-  if (!shouldEnableAnalytics() || typeof window.gtag === 'undefined') {
-    return;
-  }
-
-  try {
-    window.gtag('set', 'user_properties', properties);
-  } catch (error) {
-    console.error('Error setting user properties:', error);
-  }
-}
-
-/**
  * Get current page name for analytics
  * @returns {string} - Current page name
  */

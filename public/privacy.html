@@ -33,25 +33,6 @@
   <link rel="stylesheet" href="components/header.css">
   
   <!-- TailwindCSS CDN (required for header component) -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            primary: {
-              50: '#eff6ff',
-              100: '#dbeafe',
-              500: '#3b82f6',
-              600: '#2563eb',
-              700: '#1d4ed8',
-            }
-          }
-        }
-      }
-    }
-  </script>
   <link rel="stylesheet" href="assets/css/common.css">
   <!-- Analytics Script: Defer loading -->
   <script src="assets/js/analytics.js" defer></script>
@@ -131,6 +112,7 @@
     .policy h2 { font-size: 1.15rem; font-weight: 700; margin: 0 0 8px; }
     .policy a { color: var(--accent); text-decoration: underline; }
   </style>
+  <link rel="stylesheet" href="/assets/css/tailwind.css">
 </head>
 <body>
   <!-- Header Component Script (load after body exists) -->
@@ -191,7 +173,7 @@
         <ul>
           <li>Google Tag Manager / Google Analytics (statistics)</li>
           <li>Sentry (<code>js-de.sentry-cdn.com</code>, error reports, EU region)</li>
-          <li>cdn.tailwindcss.com, cdnjs.cloudflare.com, cdn.jsdelivr.net, unpkg.com (open-source libraries, for example the PDF, ZIP and QR libraries)</li>
+          <li>cdnjs.cloudflare.com, cdn.jsdelivr.net, unpkg.com (open-source libraries, for example the PDF, ZIP and QR libraries)</li>
           <li>ImageKit (<code>ik.imagekit.io</code>, our logo and images)</li>
         </ul>
         <p><strong>QuickDrop (file transfer)</strong>: to find each other, devices use the free PeerJS pairing service (<code>0.peerjs.com</code>) and Google&rsquo;s STUN servers, which see your IP address and a random 6-digit PIN. Devices on the same Wi-Fi meet in a lobby on that service named after a one-way hash of the network&rsquo;s public address; the lobby shares only each device&rsquo;s random name and type with the other devices in it. Your files and messages then travel directly between the two devices, encrypted (WebRTC), and never pass through those services or our servers. A random device name is kept in this browser (<code>bdt_qd_name</code>).</p>

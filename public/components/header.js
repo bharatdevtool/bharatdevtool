@@ -194,22 +194,9 @@ function initHeaderThemeToggle() {
   }, 50);
 }
 
-// Initialize header when DOM is loaded and Tailwind is ready
+// Draw the header (Tailwind CSS is a prebuilt stylesheet, so there is nothing to wait for)
 function initHeader() {
-  // Wait for Tailwind to be available
-  if (typeof tailwind !== 'undefined') {
-    createSecondaryHeader();
-  } else {
-    // If Tailwind isn't ready yet, wait a bit and try again
-    setTimeout(() => {
-      if (typeof tailwind !== 'undefined') {
-        createSecondaryHeader();
-      } else {
-        // Fallback: create header anyway (Tailwind might be loaded via CDN)
-        createSecondaryHeader();
-      }
-    }, 100);
-  }
+  createSecondaryHeader();
 }
 
 // Initialize header when DOM is loaded

@@ -43,31 +43,12 @@
   <script src="../assets/js/theme.js"></script>
   
   <!-- TailwindCSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
   
   <!-- Common CSS -->
   <link rel="stylesheet" href="../assets/css/common.css">
   <link rel="stylesheet" href="../assets/css/style.css">
   <link rel="stylesheet" href="../components/header.css">
   
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            primary: {
-              50: '#eff6ff',
-              100: '#dbeafe',
-              500: '#3b82f6',
-              600: '#2563eb',
-              700: '#1d4ed8',
-            }
-          }
-        }
-      }
-    }
-  </script>
   
   <style>
     .comparison-card.fullscreen {
@@ -412,6 +393,7 @@
     ]
   }
   </script>
+  <link rel="stylesheet" href="/assets/css/tailwind.css">
 </head>
 <body class="bg-gray-50 dark:bg-gray-900 transition-colors duration-300">
   <script src="../components/header.js"></script>
@@ -786,6 +768,29 @@
 
   <link rel="stylesheet" href="../components/footer.css">
   <script src="../components/footer.js"></script>
+  <script src="../assets/js/page-drop.js"></script>
+  <script>
+    // Two files fill both panes. One file goes to the pane it was dropped on,
+    // otherwise to the first empty pane.
+    (function () {
+      const left = { text: document.getElementById('left-json'), input: document.getElementById('left-upload-input') };
+      const right = { text: document.getElementById('right-json'), input: document.getElementById('right-upload-input') };
+      bdtPageDrop({
+        label: 'Drop one or two JSON files to compare',
+        accept: '.json,application/json',
+        onFiles: function (files, e) {
+          if (files.length > 1) {
+            bdtPageDrop.feed(left.input, [files[0]]);
+            bdtPageDrop.feed(right.input, [files[1]]);
+            return;
+          }
+          const over = (side) => e.target instanceof Node && side.text.parentElement.contains(e.target);
+          const side = over(right) ? right : over(left) ? left : !left.text.value.trim() ? left : !right.text.value.trim() ? right : left;
+          bdtPageDrop.feed(side.input, files);
+        },
+      });
+    })();
+  </script>
 
   <!-- Initialize Sentry with version tracking -->
   <script>

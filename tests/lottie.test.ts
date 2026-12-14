@@ -412,5 +412,21 @@ describe('Lottie Precomposition Scoping & Privacy Sanitization', () => {
     // Inlined base64 asset preserved
     expect(sanitized.assets?.[1].p?.startsWith('data:image/png')).toBe(true);
   });
+
+  it('keeps embedded audio so the player can play it, and marks data URIs as embedded', () => {
+    const anim: LottieAnimation = {
+      ...SAMPLE_VALID_LOTTIE,
+      assets: [
+        { id: 'aud_0', u: 'audio/', p: 'data:audio/mpeg;base64,SUQzBAAAAAAA', e: 0 },
+        { id: 'aud_1', u: 'audio/', p: 'aud_1.mp3', e: 0 },
+      ],
+    };
+    const sanitized = sanitizeAnimationForPrivacy(anim);
+    expect(sanitized.assets?.[0].p).toBe('data:audio/mpeg;base64,SUQzBAAAAAAA');
+    expect(sanitized.assets?.[0].u).toBe('');
+    expect(sanitized.assets?.[0].e).toBe(1);
+    // A sound file that is not inside the JSON is never fetched
+    expect(sanitized.assets?.[1].p?.startsWith('data:image/gif')).toBe(true);
+  });
 });
 

@@ -42,15 +42,6 @@ function trackValidationError(context) {
 }
 
 // Track regex errors
-function trackRegexError(context) {
-  if (typeof window.Analytics !== 'undefined') {
-    window.Analytics.track('format_error', {
-      ...context,
-      operation: 'regex_test',
-      timestamp: Date.now()
-    });
-  }
-}
 
 // Get current page name for analytics
 function getCurrentPageNameForAnalytics() {

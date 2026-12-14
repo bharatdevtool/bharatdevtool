@@ -3,7 +3,8 @@
 import React from 'react';
 import Link from 'next/link';
 import { ChevronDown, ChevronRight } from 'lucide-react';
-import { getToolById, TOOLS, CATEGORY_SLUGS } from '@/config/tools';
+import { getToolById, TOOLS } from '@/config/tools';
+import { hubForTool } from '@/config/hubs';
 import { getToolFaqs } from '@/config/faqs';
 import { generateToolJsonLd, generateVariantJsonLd } from '@/config/seo';
 import { getVariant, variantsOf } from '@/config/variants';
@@ -32,7 +33,9 @@ export default function ToolLayout({ toolId, children, headingOverride, sidebar,
   const tool = getToolById(toolId);
   if (!tool) throw new Error(`ToolLayout: unknown toolId "${toolId}"`);
 
-  const categoryHref = `/#cat=${CATEGORY_SLUGS[tool.category]}`;
+  // Crawlable category page (a /#cat= link is the homepage to Google)
+  const hub = hubForTool(tool);
+  const categoryHref = hub.route;
   const categoryTools = TOOLS.filter((t) => t.category === tool.category);
 
   // Get other tools in the same category
@@ -65,7 +68,7 @@ export default function ToolLayout({ toolId, children, headingOverride, sidebar,
           ),
         )}
         <a href={categoryHref} className="shrink-0 rounded-full border border-dashed border-border px-2.5 py-1 text-foreground hover:border-primary hover:text-primary transition-colors">
-          All {tool.category} →
+          All {hub.label} →
         </a>
       </nav>
       )}
@@ -77,7 +80,7 @@ export default function ToolLayout({ toolId, children, headingOverride, sidebar,
         </a>
         <ChevronRight className="w-3.5 h-3.5 opacity-50" />
         <a href={categoryHref} className="px-2 py-0.5 rounded-full bg-muted border border-border text-[11px] font-medium text-muted-foreground hover:text-foreground transition-colors">
-          {tool.category}
+          {hub.label}
         </a>
         <ChevronRight className="w-3.5 h-3.5 opacity-50" />
         {variant && (
@@ -170,7 +173,7 @@ export default function ToolLayout({ toolId, children, headingOverride, sidebar,
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-base font-semibold text-foreground">More {tool.category} tools</h2>
             <a href={categoryHref} className="text-xs text-primary hover:underline">
-              View all {tool.category} tools →
+              View all {hub.label} →
             </a>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

@@ -69,7 +69,6 @@
   <script src="assets/js/theme.js"></script>
   
   <!-- TailwindCSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
   
   <!-- Common CSS for consistent theming -->
   <link rel="stylesheet" href="assets/css/common.css">
@@ -196,24 +195,6 @@
     ],
     "totalTime": "PT1M"
   }
-  </script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            primary: {
-              50: '#eff6ff',
-              100: '#dbeafe',
-              500: '#3b82f6',
-              600: '#2563eb',
-              700: '#1d4ed8',
-            }
-          }
-        }
-      }
-    }
   </script>
   
   <!-- Custom styles -->
@@ -404,6 +385,7 @@
       }
     }
   </style>
+  <link rel="stylesheet" href="/assets/css/tailwind.css">
 </head>
 <body class="bg-gray-50 dark:bg-gray-900 transition-colors duration-300">
   <!-- Header Component Script (load after body exists) -->
@@ -648,6 +630,10 @@
   <!-- Footer Component -->
   <link rel="stylesheet" href="components/footer.css">
   <script src="components/footer.js"></script>
+  <script src="assets/js/page-drop.js"></script>
+  <script>
+    bdtPageDrop({ label: 'Drop a CSV or TXT file to import deep links', input: document.getElementById('upload-file') });
+  </script>
 
   <!-- Toast Container -->
   <div id="toast-container"></div>

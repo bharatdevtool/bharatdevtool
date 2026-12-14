@@ -25,6 +25,9 @@ import { FLAG_DATA_DESCRIPTOR, type ZipEntryInfo } from '@/lib/lottie/zipInspect
 import { extractDotLottie } from '@/lib/lottie/dotLottie';
 import { sanitizeAnimationForPrivacy } from '@/lib/lottie/parser';
 import { loadLottie } from '@/lib/lottie/loader';
+import { silentAudioFactory } from '@/lib/lottie/audio';
+import { useFileDrop } from '@/hooks/useFileDrop';
+import DropOverlay from '@/components/ui/DropOverlay';
 import { fetchLottieBytes, LottieUrlError } from '@/lib/lottie/fromUrl';
 import { setCrossToolData } from '@/lib/crossToolData';
 import { useCrossToolData } from '@/hooks/useCrossToolData';
@@ -152,6 +155,9 @@ export default function LottieFixerClient() {
     if (inputRef.current) inputRef.current.value = '';
   };
 
+  // Files dropped outside the drop zone (the zone handles its own drops)
+  const pageDragging = useFileDrop((files) => void handleFileList(files));
+
   const handleUrl = async () => {
     setError(null);
     setLoading(true);
@@ -220,6 +226,7 @@ export default function LottieFixerClient() {
 
   return (
     <ToolLayout toolId="lottie-fixer">
+      <DropOverlay active={pageDragging} label="Drop .lottie or Lottie .json files to check" />
       <div className="space-y-6">
         {/* Intro */}
         <div className="p-4 rounded-xl bg-card border border-border flex flex-col sm:flex-row sm:items-center gap-3 text-sm">
@@ -394,6 +401,7 @@ function Preview({ item }: { item: Processed }) {
       .then((lottie) => {
         if (cancelled || !ref.current) return;
         anim = lottie.loadAnimation({
+          audioFactory: silentAudioFactory,
           container: ref.current,
           renderer: 'svg',
           loop: true,
