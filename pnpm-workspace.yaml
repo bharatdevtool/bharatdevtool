@@ -3,3 +3,6 @@ allowBuilds:
   protobufjs: false
   # tesseract.js only runs an opencollective notice on install
   tesseract.js: false
+  # unrs-resolver (ESLint import resolver, dev only) only re-checks its native binding,
+  # which pnpm already installs as an optional dependency
+  unrs-resolver: false
