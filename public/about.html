@@ -33,25 +33,6 @@
   <link rel="stylesheet" href="components/header.css">
   
   <!-- TailwindCSS CDN (required for header component) -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            primary: {
-              50: '#eff6ff',
-              100: '#dbeafe',
-              500: '#3b82f6',
-              600: '#2563eb',
-              700: '#1d4ed8',
-            }
-          }
-        }
-      }
-    }
-  </script>
   
   <!-- Analytics Script: Defer loading -->
   <script src="assets/js/analytics.js" defer></script>
@@ -128,6 +109,7 @@
     .back-home { display: inline-block; margin-top: 16px; padding: 8px 12px; border-radius: 8px; border: 1px solid rgba(0,0,0,.1); background: var(--panel); color: var(--fg); text-decoration: none; }
     .back-home:hover { background: var(--accent); color: #fff; border-color: transparent; }
   </style>
+  <link rel="stylesheet" href="/assets/css/tailwind.css">
 </head>
 <body>
   <!-- Header Component Script (load after body exists) -->

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
 import { TOOLS, TOOL_CATEGORIES } from '@/config/tools';
 import { SITE } from '@/config/site';
+import { CATEGORY_HUB, getHub } from '@/config/hubs';
 
 export default function Footer() {
   const year = new Date().getFullYear();
@@ -10,6 +11,7 @@ export default function Footer() {
   // Every registered tool, grouped by category — same set as public/components/footer.js
   const categories = TOOL_CATEGORIES.map((category) => ({
     title: category,
+    href: getHub(CATEGORY_HUB[category])!.route,
     tools: TOOLS.filter((t) => t.category === category),
   })).filter((cat) => cat.tools.length > 0);
 
@@ -40,7 +42,9 @@ export default function Footer() {
           {categories.map((cat) => (
             <div key={cat.title} className="space-y-2.5 min-w-0">
               <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground font-mono">
-                {cat.title}
+                <a href={cat.href} className="hover:text-foreground transition-colors">
+                  {cat.title}
+                </a>
               </h3>
               <ul className="space-y-1.5 text-xs">
                 {cat.tools.map((tool) => {

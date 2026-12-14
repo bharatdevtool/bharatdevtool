@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation';
 import { Camera, ChevronLeft, ChevronRight, Download, FileImage, IdCard, ImagePlus, RotateCw, ScanText, ShieldCheck, Trash2 } from 'lucide-react';
 import ToolLayout from '@/components/layout/ToolLayout';
 import ErrorMessage from '@/components/ui/ErrorMessage';
+import DropOverlay from '@/components/ui/DropOverlay';
+import { useFileDrop } from '@/hooks/useFileDrop';
 import CornerCrop from '@/components/image/CornerCrop';
 import { loadImageCanvas, rotateCanvas90, type Quad } from '@/lib/image/perspective';
 import { detectOnCanvas } from '@/lib/scan/detect';
@@ -102,7 +104,7 @@ export default function ScannerClient() {
     }
   };
 
-  const onFiles = (list: FileList | null) => {
+  const onFiles = (list: FileList | File[] | null) => {
     setError(null);
     setNote('');
     const files = Array.from(list ?? []).filter((f) => f.type.startsWith('image/'));
@@ -112,6 +114,8 @@ export default function ScannerClient() {
   };
 
   const sel = pages.find((p) => p.id === selected) ?? pages[pages.length - 1];
+
+  const pageDragging = useFileDrop(onFiles, !cropping && !busy);
 
   /** Change filter settings / rotation of one page (or all pages) and re-render them. */
   const update = (ids: number[], patch: Partial<FilterSettings>, turn = 0) => {
@@ -206,6 +210,7 @@ export default function ScannerClient() {
     <ToolLayout toolId="document-scanner">
       <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => onFiles(e.target.files)} />
       <input ref={photosRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => onFiles(e.target.files)} />
+      <DropOverlay active={pageDragging} label="Drop photos of the pages" />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
         <div className="min-w-0 space-y-4">
           {cropping ? (

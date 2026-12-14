@@ -9,7 +9,10 @@ import ErrorMessage from '@/components/ui/ErrorMessage';
 import CopyButton from '@/components/ui/CopyButton';
 import { parseLottieJSON, sanitizeAnimationForPrivacy } from '@/lib/lottie/parser';
 import { extractLottieFromFile, createDotLottie } from '@/lib/lottie/dotLottie';
-import { hasLottieAudio, createBrowserAudioFactory } from '@/lib/lottie/audio';
+import { hasLottieAudio, createBrowserAudioFactory, externalAudioAssets, type LottieAudioFactory } from '@/lib/lottie/audio';
+import LottieAudioPanel, { isSoundFile } from '@/components/lottie/LottieAudioPanel';
+import DropOverlay from '@/components/ui/DropOverlay';
+import { useFileDrop } from '@/hooks/useFileDrop';
 import { extractLottieColors, replaceLottieColor } from '@/lib/lottie/colors';
 import { analyzeLottie } from '@/lib/lottie/analyzer';
 import { EMPTY_ANIMATION } from '@/lib/lottie/samples';
@@ -18,7 +21,7 @@ import { loadLottieFromUrl, lottieUrlFromHash, LottieUrlError } from '@/lib/lott
 import { setCrossToolData } from '@/lib/crossToolData';
 import { useCrossToolData } from '@/hooks/useCrossToolData';
 import type { LottieAnimation, LottieMetadata } from '@/lib/lottie/types';
-import type { AnimationItem, AnimationDirection, AnimationConfig } from 'lottie-web';
+import type { AnimationItem, AnimationDirection } from 'lottie-web';
 import { loadLottie } from '@/lib/lottie/loader';
 import {
   Play,
@@ -83,19 +86,21 @@ function getLayerTypeInfo(ty: number) {
 
 type BgType = 'obsidian' | 'light' | 'grid' | 'custom';
 type DirectionType = 'forward' | 'reverse' | 'bounce';
-type InspectorTab = 'info' | 'layers' | 'colors' | 'warnings' | 'assets';
+export type InspectorTab = 'info' | 'layers' | 'colors' | 'warnings' | 'assets' | 'audio';
 type ActiveMenu = 'file' | 'edit' | 'lottie' | 'view' | 'renderer' | null;
 type RendererChoice = 'svg' | 'canvas';
-// lottie-web's typings omit the audio controller and declare audio player methods without arguments
-type LottieAudioFactory = NonNullable<AnimationConfig['audioFactory']>;
+// lottie-web's typings omit the audio controller's mute/unmute
 type AudioAnimationItem = AnimationItem & { mute?: () => void; unmute?: () => void };
 
 const SPEED_OPTIONS = [0.25, 0.5, 1, 1.5, 2];
 
 export default function LottiePlayerClient({
   initialInspectorTab = 'info',
+  toolId = 'lottie-player',
 }: {
   initialInspectorTab?: InspectorTab;
+  /** Registry id for the page chrome (the Add Audio page reuses this player) */
+  toolId?: string;
 } = {}) {
   const router = useRouter();
 
@@ -323,6 +328,9 @@ export default function LottiePlayerClient({
   });
 
   const hasAudio = useMemo(() => hasLottieAudio(animationData), [animationData]);
+  const missingAudio = useMemo(() => externalAudioAssets(animationData).length > 0, [animationData]);
+  // The browser refused to start sound before a click on the page (autoplay policy)
+  const [audioBlocked, setAudioBlocked] = useState(false);
 
   // Inspector & Analysis Computations
   const colors = useMemo(() => extractLottieColors(animationData), [animationData]);
@@ -409,6 +417,14 @@ export default function LottiePlayerClient({
     analytics.track(ANALYTICS_EVENTS.REPLACE_LOTTIE_COLOR);
   };
 
+  // Edits made outside the JSON editor (e.g. adding sound); Reset still restores the loaded file
+  const handleAnimationEdit = (updated: LottieAnimation) => {
+    setAnimationData(updated);
+    const json = JSON.stringify(updated, null, 2);
+    setRawJson(json);
+    setMetadata(parseLottieJSON(json).metadata || null);
+  };
+
   const handleResetColors = () => {
     if (!originalAnimationRef.current) return;
     setAnimationData(originalAnimationRef.current);
@@ -454,7 +470,8 @@ export default function LottiePlayerClient({
           },
           audioFactory: createBrowserAudioFactory(
             () => playbackRef.current.isMuted,
-            () => 1
+            () => 1,
+            () => setAudioBlocked(true)
           ) as unknown as LottieAudioFactory,
         });
         const item = anim;
@@ -590,10 +607,10 @@ export default function LottiePlayerClient({
 
   const handleSampleSelect = (sampleId: string) => selectSample(sampleId);
 
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  // A sound dropped or picked goes to the Audio tab; anything else is loaded as an animation
+  const [incomingSound, setIncomingSound] = useState<File | null>(null);
 
+  async function loadFile(file: File) {
     const res = await extractLottieFromFile(file);
     if (!res.success || !res.animation) {
       setError(res.error || 'Failed to parse animation file.');
@@ -612,8 +629,23 @@ export default function LottiePlayerClient({
     setIsPlaying(true);
     setError(null);
     if (fileInputRef.current) fileInputRef.current.value = '';
-    analytics.track(ANALYTICS_EVENTS.LOAD_LOTTIE, { tool: 'player', format: file.name.toLowerCase().endsWith('.lottie') ? 'lottie' : 'json' });
+    analytics.track(ANALYTICS_EVENTS.LOAD_LOTTIE, { tool: toolId === 'lottie-player' ? 'player' : 'add-audio', format: file.name.toLowerCase().endsWith('.lottie') ? 'lottie' : 'json' });
+  }
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) void loadFile(file);
   };
+
+  const dragging = useFileDrop((files) => {
+    const sound = files.find(isSoundFile);
+    if (sound) {
+      setInspectorTab('audio');
+      setIncomingSound(sound);
+      return;
+    }
+    void loadFile(files[0]);
+  });
 
   // ── Load from a link (.json or .lottie; fetched by the browser, never via our servers) ──
   const [urlOpen, setUrlOpen] = useState(false);
@@ -709,7 +741,8 @@ export default function LottiePlayerClient({
   };
 
   return (
-    <ToolLayout toolId="lottie-player">
+    <ToolLayout toolId={toolId}>
+      <DropOverlay active={dragging} label="Drop a .json or .lottie animation, or a sound file" />
       <div className="space-y-6">
         {/* Top Control Bar: Samples & File Loading */}
         <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 p-3.5 rounded-xl bg-card border border-border">
@@ -854,10 +887,37 @@ export default function LottiePlayerClient({
 
               {/* Viewport Top Left: Audio Presence Badge */}
               {hasAudio && (
-                <div className="absolute top-3 left-3 flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-black/60 backdrop-blur-md border border-white/10 text-emerald-400 text-[11px] font-medium z-20">
-                  <Volume2 className="w-3.5 h-3.5" />
-                  <span>Audio Synced</span>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setInspectorTab('audio')}
+                  title={missingAudio ? 'The sound file is not inside this JSON' : 'This animation has sound'}
+                  className={`absolute top-3 left-3 flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-black/60 backdrop-blur-md border border-white/10 text-[11px] font-medium z-20 ${
+                    missingAudio ? 'text-amber-400' : 'text-emerald-400'
+                  }`}
+                >
+                  {missingAudio ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
+                  <span>{missingAudio ? 'Sound file missing' : isMuted ? 'Sound muted' : 'Sound on'}</span>
+                </button>
+              )}
+
+              {/* Browsers block sound until the visitor clicks on the page */}
+              {hasAudio && audioBlocked && !isMuted && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAudioBlocked(false);
+                    const item = animItemRef.current;
+                    if (item && isPlaying) {
+                      item.pause();
+                      item.play();
+                    } else {
+                      setIsPlaying(true);
+                    }
+                  }}
+                  className="absolute bottom-3 left-1/2 -translate-x-1/2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary text-primary-foreground text-xs font-semibold shadow-lg z-20 hover:bg-primary/90"
+                >
+                  <Volume2 className="w-3.5 h-3.5" /> Click to turn on sound
+                </button>
               )}
 
               {/* Viewport Top Floating Controls: Background & Zoom */}
@@ -1064,6 +1124,12 @@ export default function LottiePlayerClient({
                       label: 'Assets',
                       count: analysis.assets.length > 0 ? analysis.assets.length : undefined,
                     },
+                    {
+                      id: 'audio' as const,
+                      label: 'Audio',
+                      count: hasAudio ? 1 : undefined,
+                      alert: missingAudio,
+                    },
                   ]
                 ).map((tab) => {
                   const isActive = inspectorTab === tab.id;
@@ -1180,9 +1246,13 @@ export default function LottiePlayerClient({
                           <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
                             AUDIO
                           </span>
-                          <span className="inline-flex items-center gap-1 text-emerald-500 font-semibold font-mono text-[11px]">
-                            <Volume2 className="w-3 h-3" /> Synced
-                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setInspectorTab('audio')}
+                            className={`inline-flex items-center gap-1 font-semibold font-mono text-[11px] ${missingAudio ? 'text-amber-500' : 'text-emerald-500'}`}
+                          >
+                            <Volume2 className="w-3 h-3" /> {missingAudio ? 'File missing' : 'Embedded'}
+                          </button>
                         </div>
                       )}
                     </div>
@@ -1459,6 +1529,17 @@ export default function LottiePlayerClient({
                       </div>
                     )}
                   </div>
+                )}
+
+                {/* 6. AUDIO TAB */}
+                {inspectorTab === 'audio' && (
+                  <LottieAudioPanel
+                    animation={animationData}
+                    onChange={handleAnimationEdit}
+                    getCurrentFrame={() => Math.round(animItemRef.current?.currentFrame ?? 0) + (animationData.ip ?? 0)}
+                    incomingFile={incomingSound}
+                    onIncomingHandled={() => setIncomingSound(null)}
+                  />
                 )}
               </div>
             </div>

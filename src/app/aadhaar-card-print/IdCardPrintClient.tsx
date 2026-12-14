@@ -8,6 +8,8 @@ import CornerCrop from '@/components/image/CornerCrop';
 import MaskBox from '@/components/image/MaskBox';
 import { isEncryptedError } from '@/lib/pdf/shared';
 import { useCrossToolData } from '@/hooks/useCrossToolData';
+import { useFileDrop } from '@/hooks/useFileDrop';
+import DropOverlay from '@/components/ui/DropOverlay';
 import { loadImageCanvas, type Quad } from '@/lib/image/perspective';
 import { detectOnCanvas } from '@/lib/scan/detect';
 import { cardSheet, ID_CARD, mmToPx, type CardLayoutMode } from '@/lib/print/sheet';
@@ -124,18 +126,18 @@ export default function IdCardPrintClient() {
     fileRef.current?.click();
   };
 
-  const onFile = async (file: File | undefined) => {
+  const onFile = async (file: File | undefined, at = target.current) => {
     if (fileRef.current) fileRef.current.value = '';
-    if (!file || !target.current) return;
+    if (!file || !at) return;
     setError(null);
     if (isPdf(file)) {
-      await openPdfFor(new Uint8Array(await file.arrayBuffer()), target.current);
+      await openPdfFor(new Uint8Array(await file.arrayBuffer()), at);
       return;
     }
     try {
       if (!file.type.startsWith('image/')) throw new Error('Choose a photo (JPG, PNG or WebP) or the PDF of the card.');
       const source = await loadImageCanvas(file, 2400);
-      setCropping({ ...target.current, source, quad: detectOnCanvas(source) });
+      setCropping({ ...at, source, quad: detectOnCanvas(source) });
     } catch (err) {
       setError(err instanceof Error && err.message.startsWith('Choose') ? err.message : 'This photo could not be opened. On iPhone, set Camera → Formats → Most Compatible, or use a JPG.');
     }
@@ -192,9 +194,24 @@ export default function IdCardPrintClient() {
 
   const otherSide = (side: Side): Side => (side === 'front' ? 'back' : 'front');
 
+  // A file dropped anywhere on the page fills the first empty card side (or a new card).
+  const pageDragging = useFileDrop((files) => {
+    let at: { row: number; side: Side } | null = null;
+    for (let i = 0; i < rows.length && !at; i++) {
+      if (!rows[i].front) at = { row: i, side: 'front' };
+      else if (!rows[i].back) at = { row: i, side: 'back' };
+    }
+    if (!at) {
+      setRows((rs) => [...rs, { type: 'other' }]);
+      at = { row: rows.length, side: 'front' };
+    }
+    void onFile(files[0], at);
+  }, !cropping && !masking && !pdfAsk && !busy);
+
   return (
     <ToolLayout toolId="aadhaar-card-print">
       <input ref={fileRef} type="file" accept="image/*,application/pdf,.pdf" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
+      <DropOverlay active={pageDragging} label="Drop a photo or PDF of the card" />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
         <div className="min-w-0 space-y-4">
           {pdfAsk ? (
@@ -279,7 +296,7 @@ export default function IdCardPrintClient() {
                     </label>
                     <div className={`grid grid-cols-2 ${mode === 'fold' ? 'gap-0' : 'gap-3'}`}>
                       {(['front', 'back'] as Side[]).map((side) => (
-                        <Slot key={side} canvas={row[side]} side={side} onPick={() => pick(i, side)} onMask={() => setMasking({ row: i, side })} onRemove={() => setSide(i, side, undefined)} fold={mode === 'fold'} />
+                        <Slot key={side} canvas={row[side]} side={side} onPick={() => pick(i, side)} onDropFile={(f) => void onFile(f, { row: i, side })} onMask={() => setMasking({ row: i, side })} onRemove={() => setSide(i, side, undefined)} fold={mode === 'fold'} />
                       ))}
                     </div>
                   </div>
@@ -352,11 +369,21 @@ export default function IdCardPrintClient() {
   );
 }
 
-function Slot({ canvas, side, onPick, onMask, onRemove, fold }: { canvas?: HTMLCanvasElement; side: Side; onPick: () => void; onMask: () => void; onRemove: () => void; fold: boolean }) {
+function Slot({ canvas, side, onPick, onDropFile, onMask, onRemove, fold }: { canvas?: HTMLCanvasElement; side: Side; onPick: () => void; onDropFile: (file: File) => void; onMask: () => void; onRemove: () => void; fold: boolean }) {
   const url = useMemo(() => (canvas ? canvas.toDataURL('image/jpeg', 0.7) : ''), [canvas]);
   const edge = fold ? (side === 'front' ? 'rounded-l-lg border-r-0' : 'rounded-r-lg border-dashed') : 'rounded-lg';
   return (
-    <div className={`relative overflow-hidden border-2 ${canvas ? 'border-solid border-border' : 'border-dotted border-border'} ${edge}`} style={{ aspectRatio: `${ID_CARD.w} / ${ID_CARD.h}` }}>
+    <div
+      className={`relative overflow-hidden border-2 ${canvas ? 'border-solid border-border' : 'border-dotted border-border'} ${edge}`}
+      style={{ aspectRatio: `${ID_CARD.w} / ${ID_CARD.h}` }}
+      onDrop={(e) => {
+        // A file dropped on this slot goes here (the page-wide drop skips handled drops).
+        const file = e.dataTransfer.files?.[0];
+        if (!file) return;
+        e.preventDefault();
+        onDropFile(file);
+      }}
+    >
       {canvas ? (
         <>
           {/* eslint-disable-next-line @next/next/no-img-element -- local preview of the user's own card */}

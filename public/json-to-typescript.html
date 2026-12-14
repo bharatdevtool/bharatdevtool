@@ -58,7 +58,6 @@
   <script src="assets/js/analytics.js" defer></script>
 
   <!-- TailwindCSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
 
   <!-- Common CSS -->
   <link rel="stylesheet" href="assets/css/common.css">
@@ -171,24 +170,6 @@
   </script>
   <!-- /code:jsonld -->
 
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            primary: {
-              50: '#eff6ff',
-              100: '#dbeafe',
-              500: '#3b82f6',
-              600: '#2563eb',
-              700: '#1d4ed8'
-            }
-          }
-        }
-      }
-    };
-  </script>
 
   <style>
     .animate-fade-in {
@@ -256,6 +237,7 @@
     [data-theme="dark"] .border-gray-300 { border-color: #374151; }
     [data-theme="dark"] .shadow-lg { box-shadow: 0 10px 15px -3px rgba(0,0,0,0.4); }
   </style>
+  <link rel="stylesheet" href="/assets/css/tailwind.css">
 </head>
 <body class="bg-gray-50 transition-colors duration-300">
   <!-- Header -->

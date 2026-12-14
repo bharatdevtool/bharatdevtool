@@ -5,6 +5,8 @@ import { Download, FileText, ImagePlus, ScanText, ShieldCheck, Trash2 } from 'lu
 import type { Worker as OcrWorker } from 'tesseract.js';
 import ToolLayout from '@/components/layout/ToolLayout';
 import ErrorMessage from '@/components/ui/ErrorMessage';
+import DropOverlay from '@/components/ui/DropOverlay';
+import { useFileDrop } from '@/hooks/useFileDrop';
 import CopyButton from '@/components/ui/CopyButton';
 import { loadImageCanvas } from '@/lib/image/perspective';
 import { isEncryptedError } from '@/lib/pdf/shared';
@@ -101,6 +103,8 @@ export default function OcrClient() {
     return () => window.removeEventListener('paste', onPaste);
   });
 
+  const pageDragging = useFileDrop((files) => void addFiles(files, 'image'), !busy);
+
   // Pages sent from the Document Scanner.
   useCrossToolData<{ images: string[] }>('image-to-text', async ({ images }) => {
     try {
@@ -168,6 +172,7 @@ export default function OcrClient() {
           e.target.value = '';
         }}
       />
+      <DropOverlay active={pageDragging} label="Drop images or a PDF to read the text" />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
         <div className="min-w-0 space-y-4">
           <div className="rounded-xl border border-border bg-card p-4">

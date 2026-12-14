@@ -2,18 +2,21 @@
 // Branding travels with every shared link (WhatsApp, Slack, X), never inside users' files.
 import { ImageResponse } from 'next/og';
 import { TOOLS, getToolById } from '@/config/tools';
+import { HUBS, getHub, hubTools } from '@/config/hubs';
 
 export const dynamic = 'force-static';
 
 export function generateStaticParams() {
-  return [...TOOLS.map((t) => ({ id: `${t.id}.png` })), { id: 'default.png' }];
+  return [...TOOLS.map((t) => ({ id: `${t.id}.png` })), ...HUBS.map((h) => ({ id: `${h.id}.png` })), { id: 'default.png' }];
 }
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const tool = getToolById(id.replace(/\.png$/, ''));
-  const title = tool?.label ?? 'Free developer tools';
-  const sub = tool?.shortDesc ?? 'JSON, PDF, images, QR and more';
+  const key = id.replace(/\.png$/, '');
+  const tool = getToolById(key);
+  const hub = tool ? undefined : getHub(key);
+  const title = tool?.label ?? (hub ? `Free ${hub.label}` : 'Free developer tools');
+  const sub = tool?.shortDesc ?? (hub ? `${hubTools(hub).length} tools that run in your browser` : 'JSON, PDF, images, QR and more');
   const category = tool?.category ?? 'Bharat Dev Tools';
 
   return new ImageResponse(

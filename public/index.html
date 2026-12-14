@@ -51,7 +51,6 @@
 
   <!-- Resource Hints for faster paint on mobile -->
   <link rel="preconnect" href="https://ik.imagekit.io" crossorigin>
-  <link rel="preconnect" href="https://cdn.tailwindcss.com" crossorigin>
   <link rel="dns-prefetch" href="https://js-de.sentry-cdn.com">
 
   <link rel="stylesheet" href="assets/css/style.css">
@@ -59,25 +58,6 @@
   <link rel="stylesheet" href="components/header.css">
   
   <!-- TailwindCSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            primary: {
-              50: '#eff6ff',
-              100: '#dbeafe',
-              500: '#3b82f6',
-              600: '#2563eb',
-              700: '#1d4ed8',
-            }
-          }
-        }
-      }
-    }
-  </script>
   
   <!-- Tool filter UI styles -->
   <style>
@@ -176,6 +156,10 @@
       border-color: #0069ff;
       color: white;
     }
+    .hub-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; margin: -4px auto 18px; max-width: 860px; font-size: 13px; }
+    .hub-links a { color: #2563EB; text-decoration: none; }
+    .hub-links a:hover { text-decoration: underline; }
+    [data-theme="dark"] .hub-links a { color: #60A5FA; }
     .tools-count-label {
       font-size: 0.8rem;
       color: var(--muted, #64748b);
@@ -315,7 +299,15 @@
         "@type": "Organization",
         "@id": "https://bharatdevtool.com/#organization",
         "name": "Bharat Dev Tools",
+        "alternateName": [
+          "BharatDevTool",
+          "Bharat Dev Tool",
+          "bharatdevtool.com"
+        ],
         "url": "https://bharatdevtool.com/",
+        "sameAs": [
+          "https://github.com/bharatdevtool"
+        ],
         "logo": {
           "@type": "ImageObject",
           "url": "https://ik.imagekit.io/bdt/bdt_logo_v3_400.png",
@@ -329,6 +321,7 @@
         "name": "Bharat Dev Tools",
         "alternateName": [
           "BharatDevTool",
+          "Bharat Dev Tool",
           "bharatdevtool.com"
         ],
         "url": "https://bharatdevtool.com/",
@@ -342,7 +335,7 @@
         "@type": "ItemList",
         "@id": "https://bharatdevtool.com/#tools",
         "name": "Free online tools",
-        "numberOfItems": 66,
+        "numberOfItems": 67,
         "itemListElement": [
           {
             "@type": "ListItem",
@@ -377,7 +370,7 @@
           {
             "@type": "ListItem",
             "position": 6,
-            "name": "PNG ↔ JPG Converter",
+            "name": "PNG to JPG, WebP & AVIF Converter",
             "url": "https://bharatdevtool.com/image-converter.html"
           },
           {
@@ -677,7 +670,7 @@
           {
             "@type": "ListItem",
             "position": 56,
-            "name": "Lottie Player & Studio",
+            "name": "Lottie Player & Editor",
             "url": "https://bharatdevtool.com/lottie-player"
           },
           {
@@ -695,7 +688,7 @@
           {
             "@type": "ListItem",
             "position": 59,
-            "name": "Lottie Optimizer",
+            "name": "Lottie Optimizer & Compressor",
             "url": "https://bharatdevtool.com/lottie-optimizer"
           },
           {
@@ -707,36 +700,42 @@
           {
             "@type": "ListItem",
             "position": 61,
+            "name": "Add Audio to Lottie",
+            "url": "https://bharatdevtool.com/add-audio-to-lottie"
+          },
+          {
+            "@type": "ListItem",
+            "position": 62,
             "name": "QuickDrop",
             "url": "https://bharatdevtool.com/quickdrop"
           },
           {
             "@type": "ListItem",
-            "position": 62,
+            "position": 63,
             "name": "Aadhaar & ID Card Print",
             "url": "https://bharatdevtool.com/aadhaar-card-print"
           },
           {
             "@type": "ListItem",
-            "position": 63,
+            "position": 64,
             "name": "Document Scanner",
             "url": "https://bharatdevtool.com/document-scanner"
           },
           {
             "@type": "ListItem",
-            "position": 64,
+            "position": 65,
             "name": "Image to Text (OCR)",
             "url": "https://bharatdevtool.com/image-to-text"
           },
           {
             "@type": "ListItem",
-            "position": 65,
+            "position": 66,
             "name": "Make PDF Look Scanned",
             "url": "https://bharatdevtool.com/make-pdf-look-scanned"
           },
           {
             "@type": "ListItem",
-            "position": 66,
+            "position": 67,
             "name": "Passport Size Photo Maker",
             "url": "https://bharatdevtool.com/passport-size-photo-maker"
           }
@@ -790,6 +789,7 @@
     ]
   }
   </script>
+  <link rel="stylesheet" href="/assets/css/tailwind.css">
 </head>
 <body class="bg-gray-50 dark:bg-gray-900 transition-colors duration-300">
 
@@ -799,6 +799,18 @@
       <div class="features-container">
         <h1 class="section-title home-title">Free online tools that run in your browser</h1>
         <p class="section-subtitle">PDF, image, JSON and QR tools, plus regex, encoders and Indian calculators like GST and EMI. No sign-up, no watermark, and nothing you open is uploaded.</p>
+        <!-- Category pages (src/config/hubs.ts; tested). Plain links so search engines find them. -->
+        <nav class="hub-links" aria-label="Tool categories">
+          <a href="/pdf-tools">PDF tools</a>
+          <a href="/image-tools">Image tools</a>
+          <a href="/qr-code-tools">QR code tools</a>
+          <a href="/lottie-tools">Lottie tools</a>
+          <a href="/json-tools">JSON tools</a>
+          <a href="/developer-tools">Developer tools</a>
+          <a href="/encoding-tools">Encoding &amp; security</a>
+          <a href="/design-tools">Design tools</a>
+          <a href="/calculators">Calculators</a>
+        </nav>
 
         <!-- Tool Filter Bar -->
         <div class="tool-filter-bar">
@@ -876,16 +888,16 @@
             </div>
           </div>
 
-          <div class="feature-card" data-category="design" data-tags="lottie player studio json editor preview animation bodymovin dotlottie inspect">
+          <div class="feature-card" data-category="design" data-tags="lottie player editor studio json preview animation bodymovin dotlottie inspect sound audio">
             <div class="feature-icon"><svg class="bdt-i" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:inline-block;vertical-align:-0.125em;flex-shrink:0"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M7 3v18"/><path d="M3 7.5h4"/><path d="M3 12h18"/><path d="M3 16.5h4"/><path d="M17 3v18"/><path d="M17 7.5h4"/><path d="M17 16.5h4"/></svg></div>
-            <h3 class="feature-title">Lottie Player & Studio</h3>
-            <p class="feature-description">Inspect layers, colors, framerate, and audio. Live JSON code editor with Bodymovin AST validation and real-time color swapper.</p>
+            <h3 class="feature-title">Lottie Player & Editor</h3>
+            <p class="feature-description">Play .json and .lottie files with sound. Inspect layers, colors and framerate, swap colors, add audio, and edit the JSON with live validation.</p>
             <div class="feature-example">
               <strong>Example:</strong>
               <code>animation.json</code> → Interactive preview, scrubber & color customization
             </div>
             <div class="feature-actions">
-              <a href="/lottie-player" class="feature-btn">Try Lottie Studio →</a>
+              <a href="/lottie-player" class="feature-btn">Try Lottie Player →</a>
             </div>
           </div>
 
@@ -915,13 +927,13 @@
             </div>
           </div>
 
-          <div class="feature-card" data-category="design" data-tags="lottie optimizer compress minify clean float precision reduce size">
+          <div class="feature-card" data-category="design" data-tags="lottie optimizer compressor compress minify clean float precision reduce size images webp png jpg">
             <div class="feature-icon"><svg class="bdt-i" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:inline-block;vertical-align:-0.125em;flex-shrink:0"><path d="M15.914 4a1.5 1.5 0 00-2.474-1.561l-9 9A1.5 1.5 0 005.5 14h4.002a.5.5 0 01.471.666L8.086 20a1.5 1.5 0 002.475 1.56l9-9A1.5 1.5 0 0018.5 10h-3.997a.5.5 0 01-.472-.667z"/></svg></div>
-            <h3 class="feature-title">Lottie Optimizer</h3>
-            <p class="feature-description">Reduce file size by truncating float precision, removing unused metadata, stripping hidden layers, and minifying payloads safely.</p>
+            <h3 class="feature-title">Lottie Optimizer & Compressor</h3>
+            <p class="feature-description">Shrink Lottie files: re-save embedded images as WebP or JPG at a quality you pick, round coordinates and strip metadata, with a side-by-side preview.</p>
             <div class="feature-example">
               <strong>Example:</strong>
-              <code>12.345678px</code> → <code>12.35px</code> (cleaner vectors & faster render)
+              <code>image_0.png 480 KB</code> → <code>WebP 62 KB</code> (Excellent quality)
             </div>
             <div class="feature-actions">
               <a href="/lottie-optimizer" class="feature-btn">Try Optimizer →</a>
@@ -938,6 +950,19 @@
             </div>
             <div class="feature-actions">
               <a href="/lottie-fixer" class="feature-btn">Try Fixer →</a>
+            </div>
+          </div>
+
+          <div class="feature-card" data-category="design" data-tags="add audio to lottie sound mp3 wav aac music audio layer bodymovin dotlottie">
+            <div class="feature-icon"><svg class="bdt-i" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:inline-block;vertical-align:-0.125em;flex-shrink:0"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
+            <h3 class="feature-title">Add Audio to Lottie</h3>
+            <p class="feature-description">Embed an MP3, WAV or M4A sound in a Lottie animation. Set the start frame and volume, compress it to AAC, and download .json or .lottie.</p>
+            <div class="feature-example">
+              <strong>Example:</strong>
+              <code>click.mp3</code> + <code>button.json</code> → animation with sound
+            </div>
+            <div class="feature-actions">
+              <a href="/add-audio-to-lottie" class="feature-btn">Add Audio →</a>
             </div>
           </div>
           
@@ -1210,13 +1235,13 @@
             </div>
           </div>
 
-          <div class="feature-card" data-category="image" data-tags="png to jpg converter jpg to png image converter webp convert image format online free browser no upload">
+          <div class="feature-card" data-category="image" data-tags="png to jpg converter jpg to png image converter webp avif batch bulk convert image format online free browser no upload zip">
             <div class="feature-icon"><svg class="bdt-i" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:inline-block;vertical-align:-0.125em;flex-shrink:0"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg></div>
-            <h3 class="feature-title">PNG ↔ JPG Converter</h3>
-            <p class="feature-description">Convert images between PNG, JPG, and WebP formats instantly — entirely in your browser. No upload, no server, no sign-up required. Adjust JPEG quality and set a background colour for transparent images.</p>
+            <h3 class="feature-title">PNG to JPG, WebP &amp; AVIF Converter</h3>
+            <p class="feature-description">Convert many images at once to JPG, PNG, WebP or AVIF, entirely in your browser. Pick a quality, see the new sizes, and download everything as a ZIP.</p>
             <div class="feature-example">
               <strong>Example:</strong>
-              <code>logo.png (transparent)</code> → <code>logo.jpg (white bg, 85% quality)</code>
+              <code>40 × .png (62 MB)</code> → <code>40 × .webp (9 MB)</code> in one ZIP
             </div>
             <div class="feature-actions">
               <a href="image-converter.html" class="feature-btn">Try Image Converter →</a>
