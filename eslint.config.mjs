@@ -5,6 +5,12 @@ import nextTs from "eslint-config-next/typescript";
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
+  {
+    rules: {
+      // `catch (e) {}` and `_`-prefixed placeholders are deliberate.
+      "@typescript-eslint/no-unused-vars": ["warn", { caughtErrors: "none", argsIgnorePattern: "^_", varsIgnorePattern: "^_" }],
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:
@@ -12,9 +18,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
-    // Vendored third-party runtimes (minified, copied as-is): Tesseract OCR, onnxruntime-web.
+    // Vendored third-party runtimes (minified, copied as-is): Tesseract OCR, onnxruntime-web, @jsquash/avif.
     "public/ocr/**",
     "public/bg/*.mjs",
+    "public/avif/avif_enc.js",
   ]),
 ]);
 
